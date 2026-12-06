@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quem é esse Pokémon?</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      background: linear-gradient(135deg, #1b2845 0%, #274060 100%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 650px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .btn-voltar {
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: bold;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .btn-voltar:hover { background: rgba(255, 255, 255, 0.25); }
+
+    .placar {
+      background: #ffcb05;
+      color: #222;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: bold;
+      border: 2px solid #2a75bb;
+    }
+
+    /* CARD DO JOGO */
+    .game-card {
+      background: #ffffff;
+      color: #222;
+      width: 100%;
+      max-width: 650px;
+      border-radius: 20px;
+      padding: 30px 24px;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+      border: 4px solid #ffcb05;
+    }
+
+    .game-card h2 {
+      font-size: 1.8rem;
+      color: #dc0a2d;
+      margin-bottom: 10px;
+    }
+
+    /* PALCO DA SILHUETA E DA LUZ BRILHANTE */
+    .stage {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      margin: 15px auto 25px auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle, #e3f2fd 0%, #bbdefb 100%);
+      border-radius: 50%;
+      border: 4px solid #2a75bb;
+      overflow: hidden;
+    }
+
+    /* LUZ BRILHANTE ATRÁS DO POKÉMON (ATIVADA APENAS AO ACERTAR) */
+    .glow-light {
+      display: none;
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 215, 0, 0.85) 0deg 15deg,
+        rgba(255, 255, 255, 0.95) 15deg 30deg
+      );
+      border-radius: 50%;
+      z-index: 1;
+      animation: girarLuz 6s linear infinite;
+      box-shadow: 0 0 50px #ffcb05;
+    }
+
+    @keyframes girarLuz {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .stage img {
+      width: 200px;
+      height: 200px;
+      object-fit: contain;
+      position: relative;
+      z-index: 2;
+      transition: filter 0.4s ease, transform 0.3s ease;
+      user-select: none;
+    }
+
+    /* Deixa a imagem 100% preta (silhueta) */
+    .silhueta {
+      filter: brightness(0);
+    }
+
+    /* Revela a imagem normal */
+    .revelado {
+      filter: brightness(1) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.3));
+      transform: scale(1.06);
+    }
+
+    /* FORMULÁRIO DE RESPOSTA */
+    .input-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .input-group input {
+      padding: 12px 16px;
+      font-size: 1.05rem;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      width: 250px;
+      outline: none;
+    }
+    .input-group input:focus { border-color: #2a75bb; }
+
+    .btn-responder {
+      background: #2a75bb;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-responder:hover:not(:disabled) { background: #1d5791; }
+    .btn-responder:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* MENSAGEM DE RESULTADO */
+    .feedback {
+      min-height: 36px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+      text-transform: capitalize;
+    }
+    .acerto { color: #2e7d32; }
+    .erro { color: #c62828; }
+
+    .btn-proximo {
+      display: none;
+      background: #dc0a2d;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 0 auto;
+    }
+    .btn-proximo:hover { background: #a80722; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="btn-voltar">← Início</a>
+    <div class="placar">Acertos: <span id="score">0</span></div>
+  </header>
+
+  <main class="game-card">
+    <h2>Quem é esse Pokémon?</h2>
+
+    <div class="stage">
+      <!-- Luz brilhante que só aparece ao acertar -->
+      <div id="glow-light" class="glow-light"></div>
+      <img id="pokemon-img" class="silhueta" src="" alt="Silhueta Pokémon">
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="guess-input" placeholder="Digite o nome do Pokémon..." onkeydown="if(event.key==='Enter') verificarResposta()">
+      <button id="btn-submit" class="btn-responder" onclick="verificarResposta()">Adivinhar</button>
+    </div>
+
+    <div id="feedback" class="feedback"></div>
+    <button id="btn-next" class="btn-proximo" onclick="carregarNovoPokemon()">Próximo Pokémon ➔</button>
+  </main>
+
+  <script>
+    const API_BASE = 'https://pokeapi.co/api/v2';
+    let pokemonAtual = '';
+    let pontos = 0;
+    let rodadaFinalizada = false;
+
+    window.onload = () => carregarNovoPokemon();
+
+    async function carregarNovoPokemon() {
+      rodadaFinalizada = false;
+      const img = document.getElementById('pokemon-img');
+      const glow = document.getElementById('glow-light');
+      const input = document.getElementById('guess-input');
+      const btnSubmit = document.getElementById('btn-submit');
+      const btnNext = document.getElementById('btn-next');
+      const feedback = document.getElementById('feedback');
+
+      // Reseta estado visual para silhueta preta e apaga a luz brilhante
+      img.className = 'silhueta';
+      img.src = '';
+      glow.style.display = 'none';
+      input.value = '';
+      input.disabled = false;
+      btnSubmit.disabled = false;
+      btnNext.style.display = 'none';
+      feedback.textContent = 'Carregando silhueta...';
+      feedback.className = 'feedback';
+
+      try {
+        // Sorteia entre os 151 Pokémon clássicos de Kanto (mais fáceis de reconhecer pela silhueta)
+        const randomId = Math.floor(Math.random() * 151) + 1;
+        const res = await fetch(`${API_BASE}/pokemon/${randomId}`);
+        const data = await res.json();
+
+        // Limpa nomes especiais como "nidoran-f" ou "mr-mime" para facilitar a digitação
+        pokemonAtual = data.species.name.toLowerCase();
+        img.src = data.sprites.other['official-artwork'].front_default;
+        feedback.textContent = '';
+        input.focus();
+      } catch (err) {
+        feedback.textContent = 'Erro ao carregar Pokémon. Tente novamente.';
+      }
+    }
+
+    function verificarResposta() {
+      if (rodadaFinalizada || !pokemonAtual) return;
+
+      const input = document.getElementById('guess-input');
+      const palpite = input.value.trim().toLowerCase();
+      if (!palpite) return;
+
+      rodadaFinalizada = true;
+      input.disabled = true;
+      document.getElementById('btn-submit').disabled = true;
+
+      const img = document.getElementById('pokemon-img');
+      const glow = document.getElementById('glow-light');
+      const feedback = document.getElementById('feedback');
+      const btnNext = document.getElementById('btn-next');
+
+      // Revela a imagem colorida do Pokémon
+      img.className = 'revelado';
+
+      if (palpite === pokemonAtual) {
+        // ACERTOU: Ativa a luz brilhante atrás do Pokémon!
+        glow.style.display = 'block';
+        pontos++;
+        document.getElementById('score').textContent = pontos;
+        feedback.textContent = `🎉 Parabéns! É o ${pokemonAtual}!`;
+        feedback.className = 'feedback acerto';
+      } else {
+        // ERROU: Mantém sem luz brilhante atrás e mostra o nome correto
+        glow.style.display = 'none';
+        feedback.textContent = `❌ Errou! O Pokémon era ${pokemonAtual}.`;
+        feedback.className = 'feedback erro';
+      }
+
+      btnNext.style.display = 'inline-block';
+    }
+  </script>
+</body>
+</html>
